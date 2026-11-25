@@ -1,7 +1,7 @@
 name: Deploy frontend
 
-# Deploys the frontend to the production droplet on every push to the branch
-# production actually runs.
+# Deploys the frontend to the production box on every push to the branch
+# production actually runs: audit-fixes.
 #
 # THAT BRANCH IS NOT master. origin/master has no frontend/src/app/trade/ at all
 # -- its only routes are /, /landing, /docs, /auth/callback and the API handlers
@@ -11,20 +11,25 @@ name: Deploy frontend
 # the one-click path to taking /trade offline. It has done exactly that once.
 #
 # The SSH key in DEPLOY_SSH_KEY is NOT the box's admin key. It is a dedicated
-# ed25519 key whose authorized_keys entry is
-#     restrict,command="/opt/slipstream/deploy.sh factory/remediate"
-# so it cannot open a shell, forward a port, or run anything else — the remote
-# command below is ignored and the deploy script runs instead. A leaked secret
-# can trigger a deploy of that one branch and nothing more. This matters here: S10-01 in
-# the audit is precisely "one key does everything", and reusing the root key for
-# CI would have made that worse.
+# ed25519 key whose authorized_keys entry on the box is
+#     restrict,command="/home/azureuser/slipstream-deploy.sh" ssh-ed25519 ...
+# so it cannot open a shell, forward a port, or run anything else -- the remote
+# command below is ignored and the deploy script runs instead. The script always
+# deploys origin/audit-fixes (fetch, hard reset, npm ci, next build, pm2 reload
+# slipstream-web), so a leaked secret can trigger a deploy of that one branch and
+# nothing more. S10-01 in the audit is precisely "one key does everything".
+#
+# Prod box: azureuser@138.91.41.33 since 2026-11-26, Caddy in front of
+# slipstream-web on 127.0.0.1:3000. If the host moves again: mint a new deploy
+# key, install the forced-command entry for it, and update DEPLOY_HOST /
+# DEPLOY_SSH_KEY (secrets) and DEPLOY_USER (variable, default azureuser).
 #
 # Frontend only. The keepers hold live delegation and settlement-cursor state
-# and are deliberately left running — see deploy.sh.
+# and are deliberately left running.
 
 on:
   push:
-    branches: [factory/remediate]
+    branches: [audit-fixes]
   workflow_dispatch:
 
 # Never let two deploys interleave on the box. cancel-in-progress is false on
@@ -42,6 +47,7 @@ jobs:
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'azureuser' }}
         run: |
           set -euo pipefail
           if [ -z "${DEPLOY_SSH_KEY:-}" ] || [ -z "${DEPLOY_HOST:-}" ]; then
@@ -59,11 +65,11 @@ jobs:
               -o IdentitiesOnly=yes \
               -o BatchMode=yes \
               -o ServerAliveInterval=30 \
-              "root@$DEPLOY_HOST" deploy
+              "$DEPLOY_USER@$DEPLOY_HOST" deploy
 
       - name: Smoke test
         env:
-          SITE: https://slipstream.ansht.tech
+          SITE: https://slipstream.ansht.in
         run: |
           set -euo pipefail
           sleep 10

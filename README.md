@@ -4,8 +4,8 @@
 </p>
 
 <p align="center">
-  <a href="https://slipstream.ansht.tech"><strong>🌐 Live demo</strong></a> &nbsp;·&nbsp;
-  <a href="https://slipstream.ansht.tech/docs">📚 Docs</a>
+  <a href="https://slipstream.ansht.in"><strong>🌐 Live demo</strong></a> &nbsp;·&nbsp;
+  <a href="https://slipstream.ansht.in/docs">📚 Docs</a>
 </p>
 
 <p align="center">
@@ -115,7 +115,7 @@ liquidation math, session keys, the problems-and-solutions tour, and a glossary.
 
 ## Try it
 
-The fastest way is the live demo at **[slipstream.ansht.tech](https://slipstream.ansht.tech)**.
+The fastest way is the live demo at **[slipstream.ansht.in](https://slipstream.ansht.in)**.
 You do not need a wallet extension: signing in with Google or Apple creates an in-app
 wallet, and the in-app faucet funds it. See [**New-user walkthrough**](#new-user-walkthrough)
 below for the exact click path (sign in → get test USDC → start trading → trade).
@@ -199,7 +199,7 @@ slipstream/
 Exactly what a brand-new user does to go from nothing to a live trade. Everything is
 **devnet** — no real money, and the tokens are worthless test tokens.
 
-1. **Open the app** at [slipstream.ansht.tech](https://slipstream.ansht.tech) and click
+1. **Open the app** at [slipstream.ansht.in](https://slipstream.ansht.in) and click
    **Start trading** (or **Open the terminal**).
 2. **Sign in.** Google, Apple, or a Solana wallet you already have. Signing in with Google
    or Apple creates a Phantom-secured in-app wallet — no extension, no seed phrase to

@@ -1,7 +1,7 @@
 # 0 · Architecture Diagrams
 
 > The whole system in pictures. Mermaid diagrams render live in the
-> [web docs](https://slipstream.ansht.tech/docs); on GitHub they render too.
+> [web docs](https://slipstream.ansht.in/docs); on GitHub they render too.
 > Read [doc 1](./01-architecture-overview.md) for the prose walkthrough.
 
 ---
@@ -325,7 +325,7 @@ flowchart TB
 ```mermaid
 flowchart TB
   subgraph CF["Cloudflare"]
-    DNS["slipstream.ansht.tech<br/>HTTPS edge"]
+    DNS["slipstream.ansht.in<br/>HTTPS edge"]
   end
   subgraph EC2["AWS EC2 (Amazon Linux 2023)"]
     NG["nginx :80<br/>reverse proxy"]

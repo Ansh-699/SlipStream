@@ -83,7 +83,7 @@ The consequence is the positioning: a misbehaving rollup can at worst scramble o
 - CI green on clippy `-D warnings`, `cargo audit`, SBF build, and Mollusk tests.
 - Nine architecture documents (`docs/00`–`08` plus research), mirrored into `frontend/src/content/docs/` and rendered at `/docs`.
 - A client SDK (`client/`) and an integration test suite (`tests/integration/`).
-- Live demo at `slipstream.ansht.tech`.
+- Live demo at `slipstream.ansht.in`.
 
 **Absences future work must not fabricate:** there are no real users, no testimonials, no case studies, no press, no security audit, no mainnet deployment, and no trading-volume, TVL, or revenue figures. The market-maker liquidity is a bot the project runs itself and must be described as such. `docs/` and `README.md` currently describe a three-step onboarding flow the UI no longer has; they are stale, not authoritative.
 

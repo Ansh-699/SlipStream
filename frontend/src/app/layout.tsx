@@ -28,7 +28,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://slipstream.ansht.tech"),
+  metadataBase: new URL("https://slipstream.ansht.in"),
   title: "Slipstream",
   description:
     "On-chain perpetual-futures CLOB on Solana. Sub-second order matching on MagicBlock Ephemeral Rollups; collateral and settlement on Solana L1.",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     title: "Slipstream",
     description:
       "Sub-second perps CLOB on MagicBlock Ephemeral Rollups, settled on Solana L1.",
-    url: "https://slipstream.ansht.tech",
+    url: "https://slipstream.ansht.in",
     siteName: "Slipstream",
     type: "website",
   },
