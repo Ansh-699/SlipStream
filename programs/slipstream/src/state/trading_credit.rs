@@ -155,8 +155,7 @@ pub fn reconcile_credit(ob: &OrderBookView, credit: &mut TradingCredit) -> u64 {
     let mut actual_active: u16 = 0;
     let owner = credit.owner;
     let max = ob.header.max_order_slots as usize;
-    for i in 0..max {
-        let slot = &ob.order_slots[i];
+    for slot in &ob.order_slots[..max] {
         if slot.is_active() && slot.owner == owner {
             actual_committed = actual_committed.saturating_add(slot.margin_reserved);
             actual_active = actual_active.saturating_add(1);

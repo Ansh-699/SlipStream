@@ -148,8 +148,8 @@ pub fn process(
 
 fn find_order_by_id(ob: &OrderBookView, order_id: u64) -> Result<u16, ProgramError> {
     let max = ob.header.max_order_slots as usize;
-    for i in 0..max {
-        if ob.order_slots[i].is_active() && ob.order_slots[i].order_id == order_id {
+    for (i, slot) in ob.order_slots[..max].iter().enumerate() {
+        if slot.is_active() && slot.order_id == order_id {
             return Ok(i as u16);
         }
     }
