@@ -7,8 +7,20 @@ on:
     branches: [master]
 
 jobs:
+  # Scan the complete lockfile, including the Mollusk harness. An advisory
+  # still fails CI, while program tests run and report independently.
+  audit:
+    name: Rust dependency audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit
+
   rust:
-    name: Program (clippy + audit + tests)
+    name: Program (clippy + tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -50,17 +62,6 @@ jobs:
 
       - name: Clippy
         run: cargo clippy -p slipstream --locked -- -D warnings -A clippy::too-many-arguments -A unexpected_cfgs
-
-      # Dependency advisory scan (RUSTSEC) against the workspace Cargo.lock.
-      # The on-chain program's own dependency tree is small and curated
-      # (pinocchio + bytemuck + a handful of others), so this is a real gate,
-      # not noise: unlike the frontend/keepers npm trees (deep, wallet-adapter
-      # heavy, dozens of pre-existing advisories that would need a dedicated
-      # remediation pass before an audit gate could ever be green there).
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
-      - name: cargo audit
-        run: cargo audit
 
       # The mollusk tests execute the real compiled program, so build the SBF
       # binary first (must target the program package directly — a bare
