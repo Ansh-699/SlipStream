@@ -4,8 +4,8 @@
 </p>
 
 <p align="center">
-  <a href="https://slipstream.ansht.tech"><strong>🌐 Live demo</strong></a> &nbsp;·&nbsp;
-  <a href="https://slipstream.ansht.tech/docs">📚 Docs</a>
+  <a href="https://slipstream.ansht.in"><strong>Devnet demo</strong></a> &nbsp;·&nbsp;
+  <a href="https://slipstream.ansht.in/docs">Docs</a>
 </p>
 
 <p align="center">
@@ -14,58 +14,27 @@
   <img src="https://img.shields.io/badge/Solana-devnet-14F195.svg" alt="Solana devnet" />
 </p>
 
-<p align="center">
-  <strong>On-chain perpetual-futures CLOB on Solana  order matching at rollup speed, custody at L1 security.
-  Devnet MVP deployed and verified on Solana devnet + the MagicBlock devnet Ephemeral Rollup.</strong>
-</p>
+Slipstream is a **SOL perpetual futures exchange on Solana devnet**. A
+[MagicBlock](https://www.magicblock.xyz/) Ephemeral Rollup matches orders by
+price and time. The Solana program holds USDC and records settled positions.
 
-<p align="center">
-  <em></em>
-</p>
+> **Devnet status · 12 December 2026** — Settlement is behind. The
+> [demo](https://slipstream.ansht.in/) reports a large gap between the rollup
+> and Solana. The [status endpoint](https://slipstream.ansht.in/api/status)
+> also reports stale funding. You can explore the [order book](https://slipstream.ansht.in/trade)
+> without a wallet. Trades may stay pending and withdrawals may be delayed.
+> Avoid new trades and deposits while settlement is stalled.
 
+## What runs where
 
----
-
-## What it is
-
-Slipstream is an **on-chain perpetual-futures exchange** built around a **central-limit
-order book (CLOB)** — the same price-time-priority matching model real exchanges use,
-not an AMM. It tracks **SOL/USD** with leverage up to 20×, funding, and liquidations.
-
-The hard problem it solves: a real CLOB needs thousands of fast, cheap order updates,
-which Solana's base layer (L1) can't host directly — but L1 *can* custody money safely.
-Slipstream **splits the system**:
-
-- **Order matching** runs inside a [MagicBlock](https://www.magicblock.gg/) **Ephemeral
-  Rollup (ER)** at ~10 ms — fast, sponsored, ideal for high-frequency quoting.
-- **All value-bearing state** (collateral, positions, the token vault, funding) stays on
-  **Solana L1**, where it is never delegated and therefore never at risk from the ER.
-
-> **The one safety fact that matters:** delegation to the ER is capped, not unlimited.
-> The 612 KB **OrderBook** (non-financial — order metadata only) is delegated forever.
-> The only value-bearing account that's ever delegated is **TradingCredit** — a
-> per-market allowance the user explicitly funds and caps (`fund_trading_credit`),
-> never their whole balance. `UserAccount.free_collateral`, `Position`, and the token
-> vault stay on L1 and are never delegated. A misbehaving ER can at worst scramble
-> order *ordering* or misuse a session's capped credit allowance — it can never reach
-> the vault or a user's un-delegated balance.
-
-## What it does
-
-| Capability | Status |
-|---|---|
-| Limit + market orders, price-time-priority matching in the ER |  live |
-| Margin × leverage (up to 20×), real notional/PnL accounting |  live |
-| ER → L1 settlement into real `Position` accounts (FillLog pipeline) |  live |
-| Partial close + slippage-bounded close-at-market |  live |
-| Stop-loss / take-profit trigger orders (keeper-executed on-chain) |  live, keeper-cranked |
-| Funding rate (8h interval, self-computed 30-min TWAP) |  live, keeper-cranked |
-| Liquidations (health factor, liq price) |  live, keeper-cranked |
-| Session keys (sign once, trade many — no popup per order) |  live |
-| Live Pyth price chart (SSE stream + real OHLC history) |  live |
-| Settled-trade history + system-status panel (SQLite fills indexer) |  live |
-| On-chain order book held in a single ~612 KB PDA |  live |
-| CI (clippy `-D warnings`, mollusk program tests, tsc + eslint) |  green |
+- **On the rollup**, the order book and a user-funded trading credit support
+  limit and market orders. An expiring session key can place and cancel orders.
+- **On Solana**, the vault, free collateral and positions remain on the base
+  layer (L1). The user decides how much credit to delegate. The demo trusts
+  the rollup operator to report fills correctly and has no fraud proofs.
+- **Keepers** relay fills to L1, update funding, process trigger orders
+  and liquidate undercollateralized positions. Matching alone does not
+  update a settled position.
 
 ## How it does it
 
@@ -94,7 +63,7 @@ flowchart TB
   KEEP --> BASE
 ```
 
-- **Program** (`programs/`): written in **Pinocchio** (minimal, zero-dep Solana SDK).
+- **Program** (`programs/`): written in Rust using **Pinocchio**.
   The 612 KB order book is one flat `#[repr(C)]`/`Pod` account read via **zero-copy**
   slices and grown in 10 KB chunks (Solana's per-CPI growth cap). 44 instructions,
   including keeper-executed SL/TP triggers and a mark-price freshness gate that
@@ -113,26 +82,42 @@ flowchart TB
 architecture, PDA storage, ephemeral rollups, the settlement pipeline, margin/funding/
 liquidation math, session keys, the problems-and-solutions tour, and a glossary.
 
-## Try it
+## Diagnosing settlement
 
-The fastest way is the live demo at **[slipstream.ansht.tech](https://slipstream.ansht.tech)**.
-You do not need a wallet extension: signing in with Google or Apple creates an in-app
-wallet, and the in-app faucet funds it. See [**New-user walkthrough**](#new-user-walkthrough)
-below for the exact click path (sign in → get test USDC → start trading → trade).
+The order book reports the next **unused** fill ID. The L1 market records the
+last settled sequence. Subtracting these values counts one extra ID, and the
+difference alone cannot tell you whether a missing fill is recoverable.
+The funding timestamp in `/api/status` measures a separate keeper.
+
+On 12 December 2026 the Solana cursor was 49,784. The rollup ring retained
+IDs 57,991–62,086. The next required fill (49,785) was absent from the ring
+and the market 0 logs checked on both ledgers (epochs 0–699). Recovering
+the missing range requires historical records. Restarting the keeper alone
+cannot replace those records.
+
+1. Compare the L1 cursor across reads. Locate the next expected sequence in
+   the committed fill logs and the rollup ring before rotating epochs.
+2. Check the deployed program version and keeper logs. The
+   [mirror instruction](programs/slipstream/src/instructions/mirror_fills.rs)
+   drains copied entries. The [keeper](keepers/src/fill-log-keeper.ts)
+   limits rotation when settlement stops advancing. A frontend deploy
+   updates neither component.
+3. For a blocked entry, check whether its missing accounts can be restored.
+   [The recovery instruction](docs/04-settlement-and-the-fill-log.md)
+   requires authority approval and cannot reconstruct a missing sequence.
+   Verify recovery against a new L1 settlement and a separate funding update.
 
 ## Run / check locally
 
 ### Prerequisites
-- Node 20+. No wallet extension needed — signing in with Google or Apple creates the
-  in-app wallet. A devnet-set Phantom/Backpack extension also works if you prefer one.
-- A dedicated devnet RPC in `BASE_RPC_UPSTREAM` — the public endpoint rate-limits hard
-  enough that the faucet and balance reads fail without it.
-- (Only to rebuild the on-chain program: Rust + Solana CLI + `cargo build-sbf`.)
+- Node 22 (the version used by CI). See the [frontend configuration](frontend/README.md)
+  for RPC settings and optional embedded wallet sign-in.
+- Rust and the Solana CLI with `cargo build-sbf` to build and test the program.
 
 ### Frontend
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev          # http://localhost:3000
 ```
 The build reads live on-chain addresses from the committed `deploy.json` (copied into the
@@ -161,7 +146,8 @@ cd frontend && npm run build
 ```bash
 cd keepers
 cp .env.example .env       # set BASE_RPC / ER_RPC / KEEPER_KEYPAIR
-npm install
+npm ci --prefix ../client
+npm ci
 npm run funding            # or: liquidation · twap · expiry · fill-log-keeper
 ```
 
@@ -194,55 +180,16 @@ slipstream/
 
 ---
 
-## New-user walkthrough
+## Devnet trust model
 
-Exactly what a brand-new user does to go from nothing to a live trade. Everything is
-**devnet** — no real money, and the tokens are worthless test tokens.
-
-1. **Open the app** at [slipstream.ansht.tech](https://slipstream.ansht.tech) and click
-   **Start trading** (or **Open the terminal**).
-2. **Sign in.** Google, Apple, or a Solana wallet you already have. Signing in with Google
-   or Apple creates a Phantom-secured in-app wallet — no extension, no seed phrase to
-   write down. That wallet is the on-chain owner of everything below.
-3. **Get test USDC.** Click **Get test USDC** in the Wallet panel. The faucet mints devnet
-   USDC and, if the wallet is short, tops it up with the small amount of SOL that network
-   fees need. Fresh wallets have neither, so this step is not optional.
-4. **Start trading.** One click chains the whole setup: it initialises your account,
-   deposits collateral into the L1 vault, funds a **capped** trading credit for SOL-PERP,
-   delegates that credit to the Ephemeral Rollup, and authorises a session key. You sign
-   each money-moving step — the app never holds a key that can move funds on its own.
-5. **Trade.** Use the order form: pick **Margin ($)**, **Leverage** (1–20×), and a **Limit
-   price** or **Market**. The form derives your position size. Orders are signed locally by
-   the session key, so there is **no wallet popup per order**. They match in the ER
-   instantly and show as a pending position.
-6. **Watch it settle.** A keeper mirrors your fill from the ER to L1 within a few seconds.
-   Your **Positions** table then shows the real settled position with live PnL, health, and
-   liquidation price.
-7. **Withdraw.** Close any open positions and cancel resting orders first — the program
-   requires an idle account. **Withdraw** then unwinds the setup in reverse: undelegate
-   from the rollup, wait for the base layer to take ownership back (this is asynchronous,
-   so the UI polls), withdraw the trading credit, and withdraw collateral to your wallet.
-
-> Money flow, in one line:
-> `wallet USDC → deposit → collateral (L1) → fund → capped credit → delegate → ER → trade → settle → Position (L1)`.
->
-> The session key can only place and cancel orders. Every step that moves money requires
-> the owner's signature — see [`docs/06-session-keys.md`](./docs/06-session-keys.md).
-
----
-
-### Additional devnet concessions
-
-### Summary: what holds vs. what must change before mainnet
-
-| Property | Devnet MVP (actual) | Required for mainnet |
+| Property | Devnet design | Required for mainnet |
 | --- | --- | --- |
 | Fund safety | OrderBook (non-financial) + a capped, user-funded TradingCredit allowance delegated; `free_collateral`/vault/Position never delegated | Same boundary, plus fraud proofs / verifier |
 | Fraud proofs | None | Required |
-| Oracle model | Pyth-only fallback (Switchboard dead) | True dual-oracle + divergence + restricted mode |
+| Oracle model | Pyth fallback when Switchboard is unavailable | True dual-oracle + divergence + restricted mode |
 | Oracle account binding | Not validated against market feeds | Must assert passed account == market feed |
 | Switchboard On-Demand sigs | Not verified | Must verify |
-| ER environment | Devnet only | N/A (no mainnet ER endpoint) |
+| ER environment | Devnet only | Validate the target network and operator assumptions |
 | TWAP | Self-computed on-chain accumulator | Same |
 
 ---

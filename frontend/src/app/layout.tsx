@@ -28,16 +28,16 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://slipstream.ansht.tech"),
+  metadataBase: new URL("https://slipstream.ansht.in"),
   title: "Slipstream",
   description:
-    "On-chain perpetual-futures CLOB on Solana. Sub-second order matching on MagicBlock Ephemeral Rollups; collateral and settlement on Solana L1.",
+    "SOL perpetual futures on Solana devnet. Explore order matching on MagicBlock and the settlement process on Solana.",
   applicationName: "Slipstream",
   openGraph: {
     title: "Slipstream",
     description:
-      "Sub-second perps CLOB on MagicBlock Ephemeral Rollups, settled on Solana L1.",
-    url: "https://slipstream.ansht.tech",
+      "A SOL perpetual futures order book on Solana devnet with MagicBlock matching.",
+    url: "https://slipstream.ansht.in",
     siteName: "Slipstream",
     type: "website",
   },
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Slipstream",
     description:
-      "Sub-second perps CLOB on MagicBlock Ephemeral Rollups, settled on Solana L1.",
+      "A SOL perpetual futures order book on Solana devnet with MagicBlock matching.",
   },
 };
 
