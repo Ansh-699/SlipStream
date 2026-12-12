@@ -1,17 +1,7 @@
 import { PUBLIC_FALLBACKS, rpcPost } from "@/lib/rpc-failover";
 
-/**
- * The honest number: how many matched fills are still waiting on L1 settlement.
- *
- * Everything else on this page is a claim. This is the one line that reports
- * the system's actual state including when that state is bad, which is the
- * whole reason it is worth showing -- a landing page that names its own stalled
- * pipeline is making a claim a competitor's page cannot cheaply copy.
- *
- * Read server-side so no key reaches the browser, through the shared failover
- * so a spent RPC key degrades this line instead of blanking it.
- */
-
+// The rollup reports the next unused fill ID. Solana reports the last
+// settled ID. A gap alone cannot tell us why settlement is behind.
 const BASE_UPSTREAM = process.env.BASE_RPC_UPSTREAM || PUBLIC_FALLBACKS.base;
 const ER_UPSTREAM = process.env.ER_RPC_UPSTREAM || PUBLIC_FALLBACKS.er;
 
@@ -31,7 +21,7 @@ async function readAccount(
   return typeof b64 === "string" ? Buffer.from(b64, "base64") : null;
 }
 
-async function readLag(): Promise<{ pending: number; settled: number } | null> {
+async function readLag(): Promise<{ nextFill: number; settled: number } | null> {
   try {
     // Imported inside the try: @/lib/manifest THROWS on evaluation when
     // deploy.json is absent, and the landing page must not 500 because a build
@@ -59,8 +49,8 @@ async function readLag(): Promise<{ pending: number; settled: number } | null> {
     // nextFillSequence is u64 LE at byte 40 (accounts.ts:475). Read here rather
     // than via decodeOrderBook for the reason above.
     const nextFill = Number(bookHeader.readBigUInt64LE(40));
-    if (!Number.isFinite(nextFill) || nextFill < settled) return null;
-    return { pending: nextFill - settled, settled };
+    if (!Number.isSafeInteger(nextFill) || !Number.isSafeInteger(settled) || nextFill <= settled) return null;
+    return { nextFill, settled };
   } catch {
     return null;
   }
@@ -68,22 +58,19 @@ async function readLag(): Promise<{ pending: number; settled: number } | null> {
 
 export async function SettlementStatus() {
   const lag = await readLag();
-  if (!lag) return null;
 
   return (
-    <p className="mt-10 border-t border-[var(--t-border)] pt-6 text-[13px] leading-relaxed text-[var(--t-text-3)]">
-      <span className="tnum font-medium text-[var(--t-text-2)]">
-        {lag.pending.toLocaleString()}
-      </span>{" "}
-      matched fills are waiting on L1 settlement
-      {lag.pending > 1000 ? (
+    <p className="mt-6 text-[14px] leading-relaxed text-[var(--t-text-2)] tnum">
+      {lag ? (
         <>
-          . The deployed program predates a fix to the fill-log drain, so the
-          settlement pipeline is stalled pending a redeploy — positions stay
-          pending until then. Matching, custody and the order book are unaffected.
+          {lag.nextFill - lag.settled > 1 && (
+            <strong>Settlement is behind. Positions may stay pending. </strong>
+          )}
+          Solana last settled fill {lag.settled.toLocaleString("en-US")}.
+          The next rollup fill ID is {lag.nextFill.toLocaleString("en-US")}.
         </>
       ) : (
-        <> and will settle on the next keeper pass.</>
+        "Settlement status is unavailable. Avoid trading until settlement resumes."
       )}
     </p>
   );

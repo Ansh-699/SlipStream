@@ -29,15 +29,15 @@ import { SettlementStatus, VerifyLinks } from "@/components/landing/settlement-s
 const SPEC: readonly (readonly [string, string])[] = [
   [
     "Matching",
-    "Orders place, cancel and match inside a MagicBlock Ephemeral Rollup at roughly 10 ms — the speed an order book needs, without leaving Solana.",
+    "The rollup matches orders by price, then arrival time. A keeper relays fills to Solana for settlement.",
   ],
   [
     "Custody",
-    "Only the order book is delegated to the rollup. Collateral, positions and the vault never leave Solana L1, so the rollup cannot move funds.",
+    "You choose how much trading credit to delegate to the rollup. The USDC vault, free collateral and settled positions stay on Solana.",
   ],
   [
     "Signing",
-    "A scoped, expiring session key signs your orders locally. No wallet popup per trade, and it can never move your funds.",
+    "An expiring session key can place and cancel orders. Only your wallet can authorize a withdrawal.",
   ],
 ];
 
@@ -72,14 +72,15 @@ export function LandingView() {
         <HeroPrice />
 
         <h1 className="mt-6 max-w-[19ch] text-[38px] font-semibold leading-[1.05] tracking-[-0.03em] text-[var(--t-text)] sm:text-[54px]">
-          A perpetual-futures order book that settles on Solana.
+          A SOL perpetual futures exchange on devnet.
         </h1>
 
         <p className="mt-6 max-w-[58ch] text-[16px] leading-relaxed text-[var(--t-text-2)]">
-          Matching runs in a MagicBlock Ephemeral Rollup, so fills land in
-          milliseconds. Your collateral and positions stay on Solana L1, where the
-          rollup cannot reach them.
+          Explore the order book without a wallet. This demo has a gap in its
+          settlement history. Avoid new trades and deposits.
         </p>
+
+        <SettlementStatus />
 
         <div className="mt-9 flex flex-wrap items-center gap-6">
           {/* One filled button and one text link. Two buttons at identical
@@ -88,7 +89,7 @@ export function LandingView() {
             href="/trade"
             className="rounded-lg bg-[var(--t-up-3)] px-5 py-2.5 text-[14px] font-semibold text-[var(--t-on-fill)] transition-opacity hover:opacity-90"
           >
-            Launch the app
+            View the order book
           </Link>
           <Link
             href="/docs"
@@ -117,16 +118,11 @@ export function LandingView() {
         {/* The trust boundary, stated plainly rather than implied by the word
             "secured". A reader evaluating this needs the limits, not adjectives. */}
         <p className="mt-10 max-w-[58ch] text-[13px] leading-relaxed text-[var(--t-text-2)]">
-          What the rollup can and cannot do: it orders and matches your orders, so
-          a faulty or malicious operator could in principle reorder or delay them.
-          It cannot move collateral, mint, or settle a position against a price it
-          chose — those paths live in the L1 program. There are no fraud proofs,
-          and on devnet the rollup operator is trusted.
+          This demo trusts the rollup operator to order trades fairly and
+          report fills accurately. The operator can delay or reorder trades.
+          The demo has no fraud proofs.
         </p>
 
-        {/* Async server components. Both fail to null rather than throwing: the
-            front door must render even when the chain does not answer. */}
-        <SettlementStatus />
         <VerifyLinks />
       </main>
 
